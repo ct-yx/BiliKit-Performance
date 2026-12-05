@@ -2437,7 +2437,7 @@
       }
     })();
   }
-  const VERSION = "0.7.1";
+  const VERSION = "0.8.0";
   try {
     window.__BILIKIT_VERSION__ = VERSION;
     window.__BILIKIT_CDN_ENGINE_VERSION__ = VERSION;
@@ -2510,6 +2510,7 @@
   let navEl = null;
   let detailEl = null;
   let footEl = null;
+  let footNoteEl = null;
   const STYLE = `
 :host { all: initial; color-scheme: dark; }
 * { box-sizing: border-box; font-family: -apple-system, "PingFang SC", sans-serif; }
@@ -2522,6 +2523,7 @@
   box-shadow: 0 3px 14px rgba(0,0,0,.3); opacity: .92;
   transition: opacity .18s ease, transform .16s ease, box-shadow .16s ease;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  appearance: none; padding: 0;
 }
 .gear:hover { opacity: 1; transform: translateY(-2px); box-shadow: 0 5px 16px rgba(0,0,0,.2); }
 .gear:hover svg { transform: rotate(30deg); }
@@ -2548,6 +2550,8 @@
 .head .title { font-size: 17px; font-weight: 600; letter-spacing: .2px; }
 .head .brand { color: #fb7299; }
 .head .close { margin-left: auto; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: rgba(255,255,255,.7); font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; transition: color .16s ease, border-color .16s ease, transform .12s ease; }
+.head .close { appearance: none; padding: 0; }
+.gear:focus-visible, .head .close:focus-visible, .nav-item:focus-visible, .sw input:focus-visible + .track { outline: 2px solid #fb7299; outline-offset: 2px; }
 .head .close:hover { color: #fb7299; border-color: #fb7299; }
 .head .close:active { transform: scale(.92); }
 
@@ -2656,6 +2660,16 @@
 .reload { display: none; cursor: pointer; color: #fff; background: #fb7299; border: none; border-radius: 9px; padding: 6px 14px; font-size: 12px; font-family: inherit; font-weight: 500; }
 .foot.dirty .reload { display: inline-block; }
 .foot.dirty .note { color: #fb7299; }
+@media (max-width: 620px) {
+  .card { width: min(100vw - 16px, 560px); height: min(680px, calc(100vh - 24px)); border-radius: 14px; }
+  .main { flex-direction: column; }
+  .nav { width: 100%; max-height: 170px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.06); padding: 8px; }
+  .nav-cat { display: inline-block; padding: 7px 8px 4px; }
+  .nav-item { display: inline-flex; width: auto; min-width: 132px; margin: 2px; padding: 8px; }
+  .detail { padding: 18px; }
+  .head { padding: 14px 16px 10px; }
+  .foot { padding: 10px 16px 12px; }
+}
 
 /* 主题由 BiliKit 的 theme-sync.mode 显式控制；不能只看系统媒体查询。 */
 :host(.bk-theme-light) {
@@ -2717,6 +2731,7 @@
   }
   function markDirty() {
     if (footEl) footEl.classList.add("dirty");
+    if (footNoteEl) footNoteEl.textContent = "设置已保存，支持的项目立即生效";
   }
   function switchEl(checked, onChange, small = false) {
     const sw = el("span", "sw" + (small ? " sm" : ""));
@@ -2861,6 +2876,8 @@
   }
   function navItemModule(m) {
     const row = el("div", "nav-item" + (selected === m.id ? " sel" : ""));
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
     const wrap = el("div", "nm-wrap");
     wrap.appendChild(el("span", "nm", m.name));
     if (m.settings && m.settings.length) {
@@ -2876,10 +2893,15 @@
     sw.addEventListener("click", (e) => e.stopPropagation());
     row.appendChild(sw);
     row.addEventListener("click", () => select(m.id));
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(m.id); }
+    });
     return row;
   }
   function navItemSpecial(id, name) {
     const row = el("div", "nav-item" + (selected === id ? " sel" : ""));
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
     const wrap = el("div", "nm-wrap");
     wrap.appendChild(el("span", "nm", name));
     const g = el("span", "gear-ico");
@@ -2887,6 +2909,9 @@
     wrap.appendChild(g);
     row.appendChild(wrap);
     row.addEventListener("click", () => select(id));
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id); }
+    });
     return row;
   }
   function renderNav() {
@@ -3107,7 +3132,8 @@
     runtime.listen(window, BILIKIT_THEME_EVENT, syncPanelTheme);
     const sr = root2.attachShadow({ mode: "open" });
     sr.innerHTML = `<style>${STYLE}</style>`;
-    const gear = el("div", "gear");
+    const gear = el("button", "gear");
+    gear.type = "button";
     gear.title = "BiliKit Performance 设置";
     gear.setAttribute("aria-label", "BiliKit Performance 设置");
     gear.innerHTML = GEAR_SVG;
@@ -3115,27 +3141,30 @@
     const card = el("div", "card");
     const head = el("div", "head");
     head.innerHTML = `<span class="title"><span class="brand">BiliKit</span> Performance 设置</span>`;
-    const close = el("span", "close", "×");
+    const close = el("button", "close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "关闭设置");
     head.appendChild(close);
     const main = el("div", "main");
     navEl = el("div", "nav");
     detailEl = el("div", "detail");
     main.append(navEl, detailEl);
     footEl = el("div", "foot");
-    const note = el("span", "note", "改动需刷新页面生效");
-    const reload = el("button", "reload", "刷新");
-    reload.addEventListener("click", () => location.reload());
+    const note = el("span", "note", "设置会自动保存");
+    footNoteEl = note;
     const legend = el("div", "legend");
     const lg = el("span", "gear-ico");
     lg.innerHTML = GEAR_SVG;
     legend.append(lg, el("span", null, "有可调项"));
-    footEl.append(note, reload, legend);
+    footEl.append(note, legend);
     card.append(head, main, footEl);
     overlay.appendChild(card);
     const open = () => {
       if (!selected || selected !== FEED_ID && selected !== OPEN_ID && selected !== PREVIEW_ID && selected !== ABOUT_ID && !getModules().some((m) => m.id === selected)) selected = firstNavId();
       renderNav();
       renderDetail();
+      footEl?.classList.remove("dirty");
+      if (footNoteEl) footNoteEl.textContent = "设置会自动保存";
       overlay.classList.add("open");
     };
     const closePanel = () => overlay.classList.remove("open");
@@ -4313,8 +4342,11 @@
   // 评论中常见的规避删链会把 Emoji 插在协议、域名或参数中间。
   // 这里只在识别候选链接时移除 Emoji，不改动用户看到的原评论内容。
   const COMMENT_LINK_EMOJI_RE = /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\uFE0F|\u200D|\u20E3)/gu;
+  const COMMENT_LINK_HIDDEN_TEXT_CHAR_RE = /\p{Script=Han}/u;
+  const COMMENT_LINK_HIDDEN_MARK_RE = /^(?:删|删除|去掉|去除|移除|隐藏|防删|防删除)+$/u;
   const COMMENT_LINK_TRAILING_RE = /[\s\u3000\u3001\u3002，。！？；：:、）》）】］】』」〉》>,!?;:)]+$/u;
   const COMMENT_LINK_SPACE_RE = /[\s\u3000]/u;
+  const COMMENT_LINK_ASCII_RE = /^[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]$/u;
   function stripCommentLinkSeparators(value) {
     return String(value || "")
       .replace(/[\u200b-\u200d\ufeff]/g, "")
@@ -4332,6 +4364,32 @@
     } catch {
       return "";
     }
+  }
+  function removeCommentLinkHiddenText(entries) {
+    const cleaned = [];
+    for (let index = 0; index < entries.length;) {
+      const entry = entries[index];
+      if (!COMMENT_LINK_HIDDEN_TEXT_CHAR_RE.test(entry.character || "")) {
+        cleaned.push(entry);
+        index += 1;
+        continue;
+      }
+      let end = index + 1;
+      while (end < entries.length && COMMENT_LINK_HIDDEN_TEXT_CHAR_RE.test(entries[end].character || "")) end += 1;
+      const hiddenText = entries.slice(index, end).map((item) => item.character).join("");
+      const previous = cleaned.at(-1)?.character || "";
+      const next = entries[end]?.character || "";
+      // 只移除夹在 URL 字符之间的中文插入词，例如：
+      // “ht删tps://ila删nzou.co删m”。URL 后面的中文说明没有 URL 字符边界，保留为结束标记。
+      if (COMMENT_LINK_HIDDEN_MARK_RE.test(hiddenText)
+        && COMMENT_LINK_ASCII_RE.test(previous) && COMMENT_LINK_ASCII_RE.test(next)) {
+        index = end;
+        continue;
+      }
+      cleaned.push(...entries.slice(index, end));
+      index = end;
+    }
+    return cleaned;
   }
   function dedupeCommentLinks(links) {
     const unique = [];
@@ -4400,14 +4458,15 @@
       skipWhitespace = false;
       normalized.push(entry);
     }
-    const text = normalized.map((entry) => entry.character).join("");
+    const cleaned = removeCommentLinkHiddenText(normalized);
+    const text = cleaned.map((entry) => entry.character).join("");
     const links = [];
     for (const match of text.matchAll(COMMENT_LINK_URL_RE)) {
       const raw = match[0];
       const url = normalizeCommentLink(raw);
       if (!url) continue;
       const end = match.index + raw.length;
-      const endEntry = normalized[Math.max(0, end - 1)];
+      const endEntry = cleaned[Math.max(0, end - 1)];
       const endToken = endEntry?.token ? {
         ...endEntry.token,
         offset: endEntry.endOffset,
@@ -5088,10 +5147,6 @@
     });
     return warmInFlight;
   }
-  function warmKeys(pureFetch) {
-    if (readKeys()) return;
-    doWarm(pureFetch);
-  }
   function ensureKeys(pureFetch, timeoutMs = 1500) {
     if (readKeys()) return Promise.resolve(true);
     const timed = new Promise((res) => setTimeout(res, timeoutMs));
@@ -5102,12 +5157,165 @@
     if (!keys) return null;
     return signParams(params, keys.img, keys.sub, Math.floor(Date.now() / 1e3));
   }
-  const GUEST_LOGIN_GUARD_PROMPTED_KEY = "bilikit:guest-login-guard-prompted";
+  // 参考 vruses/beefreely（MIT）的公开接口策略，仅保留公开评论请求处理。
+  // 不伪造 nav、Cookie、login_mid，也不修改播放清晰度、播放器模式或播放状态。
+  const GUEST_NETWORK_REPLY_RE = /\/x\/v2\/reply\/(?:wbi\/)?(?:main|reply)(?:[/?#]|$)/i;
+  const GUEST_NETWORK_STATS_KEY = "__BILIKIT_GUEST_NETWORK_STATS__";
+  function guestNetworkHasSession() {
+    try {
+      const match = document.cookie.match(/(?:^|;\s*)SESSDATA=([^;]*)(?:;|$)/);
+      if (!match?.[1]) return false;
+      let value = match[1];
+      try { value = decodeURIComponent(value); } catch {}
+      return !/^(?:0|null|undefined|未登录)$/iu.test(value.trim());
+    } catch {
+      return false;
+    }
+  }
+  function guestNetworkUrl(value) {
+    try {
+      const url = new URL(String(value || ""), location.href);
+      if (!/(?:^|\.)bilibili\.com$/i.test(url.hostname)) return null;
+      return url;
+    } catch {
+      return null;
+    }
+  }
+  function guestNetworkRewriteReply(value) {
+    const url = guestNetworkUrl(value);
+    if (!url || !GUEST_NETWORK_REPLY_RE.test(url.pathname)) return null;
+    if (/\/x\/v2\/reply\/(?:wbi\/)?reply$/i.test(url.pathname)) {
+      url.searchParams.delete("x-bili-device-req-json");
+    }
+    return url.href;
+  }
+  function initGuestNetworkAccess(cfg) {
+    if (!isBilibiliDocument() || location.hostname === "passport.bilibili.com") return;
+    if (window.__BILIKIT_GUEST_NETWORK__) return;
+    window.__BILIKIT_GUEST_NETWORK__ = true;
+    const runtime = getRuntimeCoordinator();
+    const networkHooks = runtime.networkHooks();
+    const stats = {
+      enabled: true,
+      commentsEnabled: cfg?.get?.("comments") === true,
+      commentRequests: 0,
+      commentRewrites: 0,
+      lastPath: "",
+      lastAction: "",
+      lastReason: "",
+      lastAt: 0
+    };
+    const refreshSettings = () => {
+      stats.commentsEnabled = cfg?.get?.("comments") === true;
+    };
+    try {
+      Object.defineProperty(window, GUEST_NETWORK_STATS_KEY, { configurable: true, get: () => ({ ...stats }) });
+      Object.defineProperty(window, "__BILIKIT_GUEST_COMMENT_STATS__", { configurable: true, get: () => ({
+        enabled: stats.commentsEnabled,
+        requests: stats.commentRequests,
+        rewrites: stats.commentRewrites,
+        lastPath: stats.lastPath,
+        lastAction: stats.lastAction,
+        lastReason: stats.lastReason,
+        lastAt: stats.lastAt
+      }) });
+    } catch {}
+    const record = (url, action, reason) => {
+      let path = "";
+      try { path = new URL(url, location.href).pathname; } catch {}
+      stats.lastPath = path;
+      stats.lastAction = action;
+      stats.lastReason = reason || "";
+      stats.lastAt = Date.now();
+    };
+    const isCommentRequest = (url) => {
+      const parsed = guestNetworkUrl(url);
+      return !!parsed && GUEST_NETWORK_REPLY_RE.test(parsed.pathname);
+    };
+    const makeGuestRequest = (input, init, url = null) => {
+      const nextUrl = url || (typeof input === "string" ? input : input?.url || String(input || ""));
+      try {
+        if (typeof Request === "function" && input instanceof Request) {
+          return new Request(nextUrl, new Request(input, { ...(init || {}), credentials: "omit" }));
+        }
+      } catch {}
+      return { input: nextUrl, init: { ...(init || {}), credentials: "omit" } };
+    };
+    let nativeFetch = null;
+    const removeFetchHook = networkHooks.addFetch("guest-network-access", (next) => {
+      nativeFetch = next;
+      return async function(input, init) {
+        refreshSettings();
+        const rawUrl = typeof input === "string" ? input : input?.url || String(input || "");
+        const comment = stats.commentsEnabled && !guestNetworkHasSession() && isCommentRequest(rawUrl);
+        if (comment) {
+          stats.commentRequests += 1;
+          const replyUrl = guestNetworkRewriteReply(rawUrl) || rawUrl;
+          const request = makeGuestRequest(input, init, replyUrl);
+          record(rawUrl, "comment-credentials-omit", "guest-public-reply");
+          stats.commentRewrites += 1;
+          if (request instanceof Request) return nativeFetch.call(this, request);
+          return nativeFetch.call(this, request.input, request.init);
+        }
+        return nativeFetch.apply(this, arguments);
+      };
+    });
+    const removeXhrHook = networkHooks.addXHR("guest-network-access", (BaseXHR) => class GuestNetworkXHR extends BaseXHR {
+      open(method, url, ...rest) {
+        this.__bilikitGuestOriginalUrl = String(url || "");
+        refreshSettings();
+        const shouldOmitReplyCredentials = stats.commentsEnabled && !guestNetworkHasSession() && isCommentRequest(this.__bilikitGuestOriginalUrl);
+        if (shouldOmitReplyCredentials) {
+          stats.commentRequests += 1;
+          stats.commentRewrites += 1;
+          record(this.__bilikitGuestOriginalUrl, "xhr-comment-credentials-omit", "guest-public-reply");
+          const replyUrl = guestNetworkRewriteReply(this.__bilikitGuestOriginalUrl);
+          if (replyUrl && replyUrl !== this.__bilikitGuestOriginalUrl) {
+            return super.open(method, replyUrl, ...rest);
+          }
+        }
+        return super.open(method, url, ...rest);
+      }
+      send(...args) {
+        if (stats.commentsEnabled && !guestNetworkHasSession() && isCommentRequest(this.__bilikitGuestOriginalUrl)) {
+          try { this.withCredentials = false; } catch {}
+        }
+        return super.send(...args);
+      }
+    });
+    runtime.listen(window, SETTINGS_EVENT, refreshSettings);
+    runtime.addCleanup(() => {
+      removeFetchHook();
+      removeXhrHook();
+      try { delete window.__BILIKIT_GUEST_NETWORK__; } catch {}
+      try { delete window[GUEST_NETWORK_STATS_KEY]; } catch {}
+      try { delete window.__BILIKIT_GUEST_COMMENT_STATS__; } catch {}
+    });
+  }
+  const guestNetworkAccess = {
+    id: "guest-network-access",
+    name: "免登录公开评论",
+    description: "参考 beefreely 的公开接口策略，仅对公开评论请求使用免登录兼容处理",
+    category: "播放",
+    runAt: "start",
+    settings: [
+      {
+        key: "comments",
+        type: "toggle",
+        label: "免登录查看公开评论",
+        default: false,
+        hint: "只对未登录时的公开评论请求使用 omit credentials；已登录或接口失败时保留 B 站原生请求"
+      }
+    ],
+    init: initGuestNetworkAccess
+  };
+  const GUEST_LOGIN_GUARD_PROMPTED_KEY = "bilikit:guest-login-guard-prompted:v2";
   const GUEST_LOGIN_GUARD_HIDDEN_CLASS = "bk-guest-login-guard-hidden";
+  const GUEST_LOGIN_GUARD_ACTIVE_CLASS = "bk-guest-login-guard-active";
   const GUEST_LOGIN_GUARD_PROMPT_CLASS = "bk-guest-login-guard-prompt";
   const GUEST_LOGIN_GUARD_STYLE_ID = "bilikit-guest-login-guard-style";
   const GUEST_LOGIN_GUARD_MANUAL_LOGIN_WINDOW = 30000;
-  const GUEST_LOGIN_GUARD_RESUME_WINDOW = 60000;
+  const GUEST_LOGIN_GUARD_USER_GESTURE_WINDOW = 1400;
   const GUEST_LOGIN_GUARD_LOGIN_TRIGGER_SELECTOR = [
     ".header-avatar-unlogin-wrap",
     ".header-avatar-unlogin-entry",
@@ -5124,6 +5332,7 @@
   const GUEST_LOGIN_GUARD_TEXT_RE = /扫码登录|密码登录|短信登录|登录后你可以|登录哔哩哔哩|登录后观看|登录\s*免费享高清视频|高清视频免费看|试看\s*\d*\s*秒|请先登录|立即登录/u;
   const GUEST_LOGIN_GUARD_CSS = `
 .${GUEST_LOGIN_GUARD_HIDDEN_CLASS}{display:none!important;visibility:hidden!important;pointer-events:none!important}
+.${GUEST_LOGIN_GUARD_ACTIVE_CLASS} .bili-mini-mask,.${GUEST_LOGIN_GUARD_ACTIVE_CLASS} .login-panel-popover,.${GUEST_LOGIN_GUARD_ACTIVE_CLASS} [class*='login-popover'],.${GUEST_LOGIN_GUARD_ACTIVE_CLASS} [class*='login-mask']{display:none!important;visibility:hidden!important;pointer-events:none!important}
 .${GUEST_LOGIN_GUARD_PROMPT_CLASS}{position:fixed;left:50%;bottom:24px;z-index:2147483000;width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:16px 18px;border:1px solid color-mix(in srgb,var(--line_regular,#e3e5e7) 72%,transparent);border-radius:16px;background:color-mix(in srgb,var(--bg1,#fff) 94%,transparent);color:var(--text1,#18191c);box-shadow:0 12px 36px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;transform:translate(-50%,12px);opacity:0;transition:opacity .2s ease,transform .2s ease}
 .${GUEST_LOGIN_GUARD_PROMPT_CLASS}.on{transform:translate(-50%,0);opacity:1}
 .${GUEST_LOGIN_GUARD_PROMPT_CLASS} strong{display:block;margin-bottom:5px;font-size:15px}
@@ -5136,7 +5345,11 @@
 `;
   function guestLoginGuardHasSession() {
     try {
-      return /(?:^|;\s*)(?:SESSDATA|DedeUserID|DedeUserID__ckMd5)=[^;]*/.test(document.cookie);
+      const match = document.cookie.match(/(?:^|;\s*)SESSDATA=([^;]*)(?:;|$)/);
+      if (!match?.[1]) return false;
+      let value = match[1];
+      try { value = decodeURIComponent(value); } catch {}
+      return !/^(?:0|null|undefined|未登录)$/iu.test(value.trim());
     } catch {
       return false;
     }
@@ -5159,15 +5372,85 @@
     const runtime = getRuntimeCoordinator();
     const hiddenNodes = new Set();
     const previousAria = new Map();
-    const playbackSnapshots = new Map();
-    let latestPlaybackSnapshot = null;
     let prompt = null;
     let style = null;
     let frame = null;
     let manualLoginUntil = 0;
     let manualLoginActive = false;
-    let resumePending = false;
+    let lastPlayerGestureAt = 0;
+    let lastPlayingVideo = null;
+    let lastPlayingAt = 0;
+    let playerObserved = null;
+    let playerPausePatch = null;
+    let playerPatchWatchTimer = 0;
+    let promptBootstrapTimer = 0;
+    let mediaPauseOriginal = null;
+    let mediaPauseWrapped = null;
+    const videoPausePatches = new Map();
+    const playerMethodPatches = [];
+    const patchDiagnostics = {
+      enabled: false,
+      playerAttempts: 0,
+      playerInstalled: [],
+      playerMissing: [],
+      playerError: null,
+      interceptionCount: 0,
+      interceptions: [],
+      lastInterceptionAt: 0,
+      lastInterceptionPerformanceAt: 0,
+      lastInterceptionKind: null,
+      lastInterceptionReason: null,
+      lastInterception: null,
+      mediaPauseInstalled: false,
+      videoPauseCount: 0,
+      lastDecision: null,
+      lastDecisionReason: null,
+      lastDecisionAt: 0,
+      updatedAt: 0
+    };
+    try {
+      Object.defineProperty(window, "__BILIKIT_GUEST_LOGIN_GUARD_STATS__", {
+        configurable: true,
+        value: patchDiagnostics
+      });
+    } catch {}
     let enabled = cfg?.get?.("enabled") === true;
+    const recordInterception = (kind, reason, detail = {}) => {
+      const wallAt = Date.now();
+      const performanceAt = Number.isFinite(window.performance?.now?.())
+        ? Math.round(window.performance.now() * 100) / 100
+        : null;
+      const entry = {
+        id: patchDiagnostics.interceptionCount + 1,
+        at: wallAt,
+        performanceAt,
+        kind,
+        reason,
+        ...detail
+      };
+      patchDiagnostics.interceptionCount = entry.id;
+      patchDiagnostics.lastInterceptionAt = wallAt;
+      patchDiagnostics.lastInterceptionPerformanceAt = performanceAt || 0;
+      patchDiagnostics.lastInterceptionKind = kind;
+      patchDiagnostics.lastInterceptionReason = reason;
+      patchDiagnostics.lastInterception = entry;
+      patchDiagnostics.interceptions.push(entry);
+      if (patchDiagnostics.interceptions.length > 200) patchDiagnostics.interceptions.shift();
+      patchDiagnostics.updatedAt = wallAt;
+      return entry;
+    };
+    const setDecision = (blocked, reason) => {
+      patchDiagnostics.lastDecision = blocked === true;
+      patchDiagnostics.lastDecisionReason = reason;
+      patchDiagnostics.lastDecisionAt = Date.now();
+      patchDiagnostics.updatedAt = patchDiagnostics.lastDecisionAt;
+      return blocked;
+    };
+    const blockWithRecord = (kind, blocked, detail = {}) => {
+      if (!blocked) return false;
+      recordInterception(kind, patchDiagnostics.lastDecisionReason || "blocked", detail);
+      return true;
+    };
     const ensureStyle = () => {
       if (style?.isConnected) return;
       style = document.createElement("style");
@@ -5175,15 +5458,97 @@
       style.textContent = GUEST_LOGIN_GUARD_CSS;
       (document.head || document.documentElement)?.appendChild(style);
     };
+    const restorePlayerMethod = (methodPatch) => {
+      if (!methodPatch) return;
+      try {
+        if (methodPatch.target === methodPatch.player) {
+          if (methodPatch.hadOwn) Object.defineProperty(methodPatch.player, methodPatch.name, methodPatch.previousDescriptor);
+          else delete methodPatch.player[methodPatch.name];
+        } else {
+          Object.defineProperty(methodPatch.target, methodPatch.name, methodPatch.ownerDescriptor);
+        }
+      } catch {}
+      const index = playerMethodPatches.indexOf(methodPatch);
+      if (index >= 0) playerMethodPatches.splice(index, 1);
+    };
+    const installPlayerMethod = (player, name, wrapped) => {
+      const hadOwn = Object.prototype.hasOwnProperty.call(player, name);
+      const previousDescriptor = hadOwn ? Object.getOwnPropertyDescriptor(player, name) : null;
+      try {
+        Object.defineProperty(player, name, {
+          configurable: true,
+          enumerable: previousDescriptor?.enumerable ?? true,
+          writable: true,
+          value: wrapped
+        });
+        if (player[name] === wrapped) {
+          const patch = { player, name, hadOwn, previousDescriptor, target: player };
+          playerMethodPatches.push(patch);
+          return patch;
+        }
+      } catch {}
+      if (hadOwn && previousDescriptor?.configurable && typeof previousDescriptor.get === "function") {
+        try {
+          Object.defineProperty(player, name, { ...previousDescriptor, get: () => wrapped });
+          if (player[name] === wrapped) {
+            const patch = { player, name, hadOwn, previousDescriptor, target: player };
+            playerMethodPatches.push(patch);
+            return patch;
+          }
+        } catch {}
+      }
+      const owner = (() => {
+        let current = Object.getPrototypeOf(player);
+        while (current && !Object.prototype.hasOwnProperty.call(current, name)) current = Object.getPrototypeOf(current);
+        return current;
+      })();
+      const ownerDescriptor = owner && Object.getOwnPropertyDescriptor(owner, name);
+      if (!owner || !ownerDescriptor?.configurable) return null;
+      try {
+        Object.defineProperty(owner, name, { ...ownerDescriptor, value: wrapped, writable: true, configurable: true });
+        if (player[name] === wrapped) {
+          const patch = { player, name, hadOwn, previousDescriptor, target: owner, ownerDescriptor };
+          playerMethodPatches.push(patch);
+          return patch;
+        }
+      } catch {}
+      if (typeof ownerDescriptor.get === "function") {
+        try {
+          Object.defineProperty(owner, name, { ...ownerDescriptor, get: () => wrapped });
+          if (player[name] === wrapped) {
+            const patch = { player, name, hadOwn, previousDescriptor, target: owner, ownerDescriptor };
+            playerMethodPatches.push(patch);
+            return patch;
+          }
+        } catch {}
+      }
+      return null;
+    };
+    const uninstallPlayerPausePatch = () => {
+      const patch = playerPausePatch;
+      if (!patch) return;
+      try {
+        for (const methodPatch of patch.installed || []) {
+          if (methodPatch?.target?.[methodPatch.name] === patch.wrapped) restorePlayerMethod(methodPatch);
+        }
+      } catch {}
+      playerPausePatch = null;
+      playerObserved = null;
+      patchDiagnostics.playerInstalled = [];
+    };
     const restore = () => {
+      document.documentElement?.classList.remove(GUEST_LOGIN_GUARD_ACTIVE_CLASS);
+      uninstallPlayerPausePatch();
+      uninstallMediaPausePatch();
+      lastPlayingVideo = null;
+      lastPlayingAt = 0;
       for (const node of hiddenNodes) {
         try {
           node.classList.remove(GUEST_LOGIN_GUARD_HIDDEN_CLASS);
           const aria = previousAria.get(node);
           if (aria == null) node.removeAttribute("aria-hidden");
           else node.setAttribute("aria-hidden", aria);
-        } catch {
-        }
+        } catch {}
       }
       hiddenNodes.clear();
       previousAria.clear();
@@ -5196,34 +5561,6 @@
       node.setAttribute("aria-hidden", "true");
       return true;
     };
-    const rememberPlayback = (video) => {
-      if (!(video instanceof HTMLVideoElement) || video.paused || video.ended) return;
-      const container = video.closest(".bpx-player-container, #bilibili-player");
-      if (!container) return;
-      const snapshot = {
-        video,
-        updatedAt: Date.now(),
-        currentTime: Number.isFinite(video.currentTime) ? video.currentTime : 0,
-        wasPlaying: true,
-        screen: container?.getAttribute?.("data-screen") || "normal",
-        fullscreen: !!(document.fullscreenElement || document.webkitFullscreenElement)
-      };
-      latestPlaybackSnapshot = snapshot;
-      playbackSnapshots.set(video, snapshot);
-    };
-    const restorePlayerMode = (video, snapshot) => {
-      const container = video?.closest?.(".bpx-player-container") || document.querySelector(".bpx-player-container");
-      if (!container) return;
-      const currentScreen = container.getAttribute("data-screen") || "normal";
-      if (snapshot.screen && snapshot.screen !== "normal" && currentScreen !== snapshot.screen) {
-        const selector = snapshot.screen === "web" ? ".bpx-player-ctrl-web" : snapshot.screen === "wide" ? ".bpx-player-ctrl-wide" : "";
-        const button = selector ? container.querySelector(selector) : null;
-        try { button?.click(); } catch {}
-      }
-      if (snapshot.fullscreen && !(document.fullscreenElement || document.webkitFullscreenElement)) {
-        try { container.querySelector(".bpx-player-ctrl-full")?.click(); } catch {}
-      }
-    };
     const currentLoginPrompt = () => {
       try {
         return [...document.querySelectorAll(GUEST_LOGIN_GUARD_SELECTOR)].find(guestLoginGuardIsPrompt) || null;
@@ -5231,67 +5568,137 @@
         return null;
       }
     };
-    const resumeRecentlyPlaying = () => {
-      const now = Date.now();
-      if (!resumePending) return;
-      resumePending = false;
-      const snapshot = latestPlaybackSnapshot;
-      if (!snapshot || now - snapshot.updatedAt > GUEST_LOGIN_GUARD_RESUME_WINDOW || !snapshot.wasPlaying) return;
-      const restore = () => {
-        const video = snapshot.video;
-        const currentVideo = video?.isConnected ? video : document.querySelector(".bpx-player-container video, #bilibili-player video, video");
-        if (!currentVideo || currentVideo.ended) return;
-        if (snapshot.currentTime > 0 && Math.abs(currentVideo.currentTime - snapshot.currentTime) > 2) {
-          try { currentVideo.currentTime = snapshot.currentTime; } catch {}
-        }
-        restorePlayerMode(currentVideo, snapshot);
-        try {
-          const playResult = currentVideo.play();
-          playResult?.catch?.(() => {
-            try { currentVideo.closest(".bpx-player-container")?.querySelector(".bpx-player-ctrl-play")?.click(); } catch {}
-          });
-        } catch {
-          try { currentVideo.closest(".bpx-player-container")?.querySelector(".bpx-player-ctrl-play")?.click(); } catch {}
-        }
-      };
-      // B 站会在登录弹窗关闭/隐藏时重新挂载播放器，分多次恢复模式和播放。
-      runtime.timeout(restore, 100);
-      runtime.timeout(restore, 500);
-      runtime.timeout(restore, 1500);
-      runtime.timeout(restore, 3000);
+    const hasRecentUserGesture = () => Date.now() - lastPlayerGestureAt < GUEST_LOGIN_GUARD_USER_GESTURE_WINDOW;
+    const activePlayerVideo = (preferred = null) => {
+      if (preferred instanceof HTMLMediaElement && preferred.closest?.(".bpx-player-container, #bilibili-player")) return preferred;
+      const candidate = document.querySelector(".bpx-player-container video, #bilibili-player video");
+      return candidate instanceof HTMLMediaElement ? candidate : null;
     };
-    const schedulePlaybackResume = () => {
-      if (!enabled || guestLoginGuardHasSession() || manualLoginActive || !hiddenNodes.size) return;
-      const snapshot = latestPlaybackSnapshot;
-      if (!snapshot || Date.now() - snapshot.updatedAt > GUEST_LOGIN_GUARD_RESUME_WINDOW) return;
-      if (resumePending) return;
-      resumePending = true;
-      resumeRecentlyPlaying();
+    const rememberPlayingVideo = (video) => {
+      if (!(video instanceof HTMLMediaElement) || video.paused || video.ended) return;
+      if (!video.closest?.(".bpx-player-container, #bilibili-player")) return;
+      lastPlayingVideo = video;
+      lastPlayingAt = Date.now();
+    };
+    const shouldBlockPlaybackInterruption = (player, video = null) => {
+      const candidate = activePlayerVideo(video);
+      const recentlyPlaying = lastPlayingVideo
+        && Date.now() - lastPlayingAt <= 1600
+        && (!video || lastPlayingVideo === video);
+      return enabled
+        && !manualLoginActive
+        && !guestLoginGuardHasSession()
+        && !hasRecentUserGesture()
+        && !!candidate
+        && !candidate.ended
+        && (!candidate.paused || recentlyPlaying);
+    };
+    const shouldBlockMediaPause = (video) => {
+      if (!(video instanceof HTMLMediaElement) || video.paused || video.ended) return false;
+      if (!video.closest?.(".bpx-player-container, #bilibili-player")) return false;
+      return shouldBlockPlaybackInterruption(window.player, video);
+    };
+    const installPlayerPausePatch = () => {
+      const player = window.player;
+      if (!player || typeof player.pause !== "function") return;
+      patchDiagnostics.playerAttempts += 1;
+      patchDiagnostics.updatedAt = Date.now();
+      if (player === playerObserved && playerPausePatch && player.pause === playerPausePatch.wrapped) return;
+      uninstallPlayerPausePatch();
+      const original = player.pause;
+      const wrapped = function (...args) {
+        if (blockWithRecord("player.pause", shouldBlockPlaybackInterruption(player), { method: "pause" })) return undefined;
+        return original.apply(this, args);
+      };
+      const installed = installPlayerMethod(player, "pause", wrapped);
+      if (!installed) {
+        patchDiagnostics.playerInstalled = [];
+        patchDiagnostics.playerMissing = ["pause"];
+        patchDiagnostics.playerError = "player pause method is not replaceable";
+        return;
+      }
+      playerObserved = player;
+      playerPausePatch = { player, original, wrapped, installed };
+      patchDiagnostics.playerInstalled = ["pause"];
+      patchDiagnostics.playerMissing = [];
+      patchDiagnostics.playerError = null;
+    };
+    const installMediaPausePatch = () => {
+      if (!window.HTMLMediaElement?.prototype) return;
+      const prototype = HTMLMediaElement.prototype;
+      const original = prototype.pause;
+      if (typeof original !== "function") return;
+      if (mediaPauseWrapped && prototype.pause === mediaPauseWrapped) return;
+      if (mediaPauseWrapped && mediaPauseOriginal && prototype.pause !== mediaPauseWrapped) {
+        mediaPauseWrapped = null;
+        mediaPauseOriginal = null;
+      }
+      const wrapped = function (...args) {
+        if (blockWithRecord("media.pause", shouldBlockMediaPause(this), { method: "HTMLMediaElement.pause" })) return undefined;
+        return original.apply(this, args);
+      };
+      try {
+        prototype.pause = wrapped;
+        mediaPauseOriginal = original;
+        mediaPauseWrapped = wrapped;
+        patchDiagnostics.mediaPauseInstalled = true;
+      } catch {
+        mediaPauseOriginal = null;
+        mediaPauseWrapped = null;
+        patchDiagnostics.mediaPauseInstalled = false;
+      }
+    };
+    const installVideoPausePatch = (video) => {
+      if (!(video instanceof HTMLMediaElement)) return;
+      const existing = videoPausePatches.get(video);
+      if (existing && video.pause === existing.wrapped) return;
+      const original = video.pause;
+      if (typeof original !== "function") return;
+      const wrapped = function (...args) {
+        if (blockWithRecord("video.pause", shouldBlockMediaPause(this), { method: "HTMLMediaElement.pause" })) return undefined;
+        return original.apply(this, args);
+      };
+      try {
+        video.pause = wrapped;
+        videoPausePatches.set(video, { original, wrapped });
+      } catch {}
+      patchDiagnostics.videoPauseCount = videoPausePatches.size;
+    };
+    const uninstallMediaPausePatch = () => {
+      if (mediaPauseWrapped && mediaPauseOriginal && window.HTMLMediaElement?.prototype) {
+        try { if (HTMLMediaElement.prototype.pause === mediaPauseWrapped) HTMLMediaElement.prototype.pause = mediaPauseOriginal; } catch {}
+      }
+      mediaPauseOriginal = null;
+      mediaPauseWrapped = null;
+      patchDiagnostics.mediaPauseInstalled = false;
+      for (const [video, patch] of videoPausePatches) {
+        try { if (video.pause === patch.wrapped) video.pause = patch.original; } catch {}
+      }
+      videoPausePatches.clear();
+      patchDiagnostics.videoPauseCount = 0;
     };
     const apply = () => {
       const active = enabled && !guestLoginGuardHasSession();
-      // 用户主动点击头像登录时，让 B 站自己的登录入口完整接管一段时间。
-      // 这一步只放行用户触发的登录流程，不会关闭整体拦截功能。
+      patchDiagnostics.enabled = active;
+      patchDiagnostics.updatedAt = Date.now();
+      if (manualLoginActive && Date.now() >= manualLoginUntil) manualLoginActive = false;
       const manualPrompt = manualLoginActive && !!currentLoginPrompt();
       if (!active || Date.now() < manualLoginUntil || manualPrompt) {
         restore();
         return;
       }
       ensureStyle();
-      let newlyHidden = false;
-      let promptFound = false;
+      document.documentElement?.classList.add(GUEST_LOGIN_GUARD_ACTIVE_CLASS);
+      installPlayerPausePatch();
+      installMediaPausePatch();
       try {
-        const nodes = document.querySelectorAll(GUEST_LOGIN_GUARD_SELECTOR);
-        for (const node of nodes) {
-          if (!guestLoginGuardIsPrompt(node)) continue;
-          promptFound = true;
-          newlyHidden = hide(node) || newlyHidden;
-        }
-      } catch {
-      }
-      if (promptFound) {
-        if (newlyHidden) schedulePlaybackResume();
-      }
+        document.querySelectorAll(".bpx-player-container video, #bilibili-player video").forEach(installVideoPausePatch);
+      } catch {}
+      try {
+        document.querySelectorAll(GUEST_LOGIN_GUARD_SELECTOR).forEach((node) => {
+          if (guestLoginGuardIsPrompt(node)) hide(node);
+        });
+      } catch {}
     };
     const dismissPrompt = () => {
       if (!prompt) return;
@@ -5311,7 +5718,7 @@
       const title = document.createElement("strong");
       title.textContent = "要拦截未登录提示吗？";
       const description = document.createElement("p");
-      description.textContent = "开启后会隐藏登录弹窗和登录提示卡，播放中也不会被这类提示打断。";
+      description.textContent = "开启后会隐藏登录弹窗和登录提示卡，播放中也不会被这类提示打断。播放器宽屏和全屏由 B 站原生控制。";
       const actions = document.createElement("div");
       actions.className = "actions";
       const later = document.createElement("button");
@@ -5321,10 +5728,7 @@
       enable.type = "button";
       enable.className = "primary";
       enable.textContent = "开启拦截";
-      later.addEventListener("click", () => {
-        markPrompted();
-        dismissPrompt();
-      });
+      later.addEventListener("click", () => { markPrompted(); dismissPrompt(); });
       enable.addEventListener("click", () => {
         markPrompted();
         setField("guest-login-guard", "enabled", true);
@@ -5345,6 +5749,19 @@
         showPrompt();
       });
     };
+    const ensurePromptBootstrap = () => {
+      schedule();
+      if (document.body || promptBootstrapTimer) return;
+      let attempts = 0;
+      promptBootstrapTimer = setInterval(() => {
+        attempts += 1;
+        if (document.body || attempts >= 120) {
+          clearInterval(promptBootstrapTimer);
+          promptBootstrapTimer = 0;
+        }
+        if (document.body) schedule();
+      }, 250);
+    };
     runtime.listen(document, "click", (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -5356,15 +5773,34 @@
       restore();
       schedule();
     }, true);
+    runtime.listen(document, "pointerdown", (event) => {
+      if (event.target instanceof Element && event.target.closest(".bpx-player-container, #bilibili-player")) lastPlayerGestureAt = Date.now();
+    }, true);
+    runtime.listen(document, "keydown", (event) => {
+      if ((event.key === " " || event.key === "Enter") && event.target instanceof Element && event.target.closest(".bpx-player-container, #bilibili-player")) lastPlayerGestureAt = Date.now();
+    }, true);
+    runtime.listen(document, "DOMContentLoaded", ensurePromptBootstrap, { once: true });
+    runtime.listen(document, "readystatechange", ensurePromptBootstrap);
+    playerPatchWatchTimer = setInterval(() => {
+      if (!enabled || guestLoginGuardHasSession() || manualLoginActive) {
+        uninstallPlayerPausePatch();
+        uninstallMediaPausePatch();
+        return;
+      }
+      installPlayerPausePatch();
+      installMediaPausePatch();
+      try {
+        document.querySelectorAll(".bpx-player-container video, #bilibili-player video").forEach(installVideoPausePatch);
+      } catch {}
+      const activeVideo = document.querySelector(".bpx-player-container video, #bilibili-player video");
+      if (activeVideo instanceof HTMLVideoElement && !activeVideo.paused && !activeVideo.ended) rememberPlayingVideo(activeVideo);
+    }, 120);
+    runtime.addCleanup(() => {
+      if (playerPatchWatchTimer) clearInterval(playerPatchWatchTimer);
+      playerPatchWatchTimer = 0;
+    });
     const observer = runtime.createObserver(schedule);
     if (observer && document.documentElement) observer.observe(document.documentElement, { childList: true, subtree: true });
-    runtime.listen(document, "playing", (event) => {
-      const video = event.target;
-      rememberPlayback(video);
-    }, true);
-    runtime.listen(document, "timeupdate", (event) => {
-      rememberPlayback(event.target);
-    }, true);
     runtime.listen(window, "popstate", schedule);
     runtime.listen(window, "hashchange", schedule);
     const historyHooks = runtime.networkHooks();
@@ -5386,20 +5822,20 @@
       enabled = cfg?.get?.("enabled") === true;
       schedule();
     });
-    schedule();
+    ensurePromptBootstrap();
     return () => {
       if (frame) frame.cancel();
       frame = null;
+      if (promptBootstrapTimer) clearInterval(promptBootstrapTimer);
+      promptBootstrapTimer = 0;
       removePush?.();
       removeReplace?.();
       restore();
       dismissPrompt();
       style?.remove();
-      playbackSnapshots.clear();
-      latestPlaybackSnapshot = null;
       manualLoginActive = false;
-      resumePending = false;
       if (window.__BILIKIT_GUEST_LOGIN_GUARD__) delete window.__BILIKIT_GUEST_LOGIN_GUARD__;
+      try { delete window.__BILIKIT_GUEST_LOGIN_GUARD_STATS__; } catch {}
     };
   }
   const guestLoginGuard = {

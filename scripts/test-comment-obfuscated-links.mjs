@@ -66,6 +66,30 @@ const unicodeEmojiLink = restoreCommentLinks([
 if (unicodeEmojiLink.length !== 1 || !unicodeEmojiLink[0].url.startsWith("https://pan.baidu.com/s/1GvrgpeDgxTg5z8sQUz_7dg?pwd=4f1n")) {
   throw new Error(`Unicode Emoji 拆分链接还原错误：${JSON.stringify(unicodeEmojiLink)}`);
 }
+const insertedChineseLink = restoreCommentLinks([
+  { kind: "text", text: "Linker 下载页 ht删tps://bai删gave.cn/rele删ases", node: {} }
+]);
+if (insertedChineseLink.length !== 1 || insertedChineseLink[0].url !== "https://baigave.cn/releases") {
+  throw new Error(`中文插入词链接还原错误：${JSON.stringify(insertedChineseLink)}`);
+}
+const insertedChineseLinkWithQuery = restoreCommentLinks([
+  { kind: "text", text: "懒人包：https://www.ila删nzou.co删m/s/moeyqeBHH?co删de=LKER（复制后把里面的删字删掉）", node: {} }
+]);
+if (insertedChineseLinkWithQuery.length !== 1 || insertedChineseLinkWithQuery[0].url !== "https://www.ilanzou.com/s/moeyqeBHH?code=LKER") {
+  throw new Error(`域名和查询参数中的中文插入词还原错误：${JSON.stringify(insertedChineseLinkWithQuery)}`);
+}
+const insertedChineseWord = restoreCommentLinks([
+  { kind: "text", text: "ht删除tps://example.com/file", node: {} }
+]);
+if (insertedChineseWord.length !== 1 || insertedChineseWord[0].url !== "https://example.com/file") {
+  throw new Error(`多字符中文插入词链接还原错误：${JSON.stringify(insertedChineseWord)}`);
+}
+const chineseTail = restoreCommentLinks([
+  { kind: "text", text: "https://example.com/file这是说明文字", node: {} }
+]);
+if (chineseTail.length !== 1 || chineseTail[0].url !== "https://example.com/file") {
+  throw new Error(`链接后的中文说明不应拼入 URL：${JSON.stringify(chineseTail)}`);
+}
 const spacedImageLink = restoreCommentLinks([
   { kind: "text", text: "链接:htt ", node: {} },
   { kind: "emoji", text: "", node: {} },

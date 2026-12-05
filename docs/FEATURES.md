@@ -1,6 +1,6 @@
 # BiliKit Performance 功能介绍
 
-当前版本：**0.7.5**
+当前版本：**0.8.0**
 
 BiliKit Performance 是面向 Edge / Chromium 的 Bilibili userscript，主要提供播放交互、播放器下载工作台、收藏夹失效视频修复和桌面端首页信息流增强。详细实现以当前发布脚本为准：[bilikit-performance.user.js](../bilikit-performance.user.js)。
 
@@ -11,6 +11,7 @@ BiliKit Performance 是面向 Edge / Chromium 的 Bilibili userscript，主要�
 - 停止滚动后的自动加载只协调 B 站原生入口，不自行渲染接口结果、不克隆卡片、不伪造 scroll 事件，并在检测到 BiliKit Feed 时让路。
 - 首页与搜索页封面预览直接由 Performance 提供，真视频模式使用 B 站播放接口获取静音低清地址并在悬停时播放，动态追加卡片自动接入；不依赖 BiliKit Feed。
 - 首页诊断接口包括 `window.__BILIKIT_HOME_FEED_STATS__`、`window.__BILIKIT_HOME_FEED_COORDINATOR_STATS__`、`window.__BILIKIT_HOME_FEED_PRIORITY_STATS__`、`window.__BILIKIT_HOME_AUTO_LOAD_STATS__`、`window.__BILIKIT_HOME_LAYOUT_STATS__` 和 `window.__BILIKIT_HOME_AD_STATS__`。
+- 免登录公开评论诊断接口包括 `window.__BILIKIT_GUEST_NETWORK_STATS__` 和 `window.__BILIKIT_GUEST_COMMENT_STATS__`，只记录计数、路径和原因。
 - 搜索页只保留独立的连接和已知接口 URL 处理，搜索结果与悬停预览继续使用 B 站原生逻辑。
 - CDN 优选当前只处理播放资源和悬停预览的精确 `playurl` 响应，不伪造 MCDN 签名。
 
@@ -20,7 +21,8 @@ BiliKit Performance 是面向 Edge / Chromium 的 Bilibili userscript，主要�
 - 播放页提供“回程”能力，可返回上一个视频并按设置恢复播放进度。
 - 正式播放时可申请 Screen Wake Lock，减少设备自动休眠；悬停预览不会申请唤醒锁。
 - “稍后再看”“不感兴趣”和“更多”等原生操作继续交给 B 站处理。
-- “未登录提示拦截”模块可在首页首次进入时开启，也可在设置中修改；开启后覆盖首页、视频页等页面的登录弹窗、登录浮层和登录提示卡，只处理 DOM，不改写评论或播放请求。
+- “未登录提示拦截”模块可在首页首次进入时开启，也可在设置中修改；开启后覆盖首页、视频页等页面的登录弹窗、登录浮层和登录提示卡，并拦截这类提示触发的视频暂停。播放器宽屏、网页全屏和全屏模式由 B 站原生逻辑处理。
+- “免登录公开评论”模块参考 [beefreely](https://github.com/vruses/beefreely) 的 MIT 公开接口策略，开关默认关闭，只处理公开评论请求。它不修改播放清晰度，不伪造登录态、nav、Cookie 或播放器状态。
 - 评论链接识别模块会把 Unicode Emoji、B 站表情图片和表情资源路径视为拆分分隔符，识别合法 HTTPS 链接并提供新标签页按钮。
 
 ## 播放器下载工作台
@@ -87,4 +89,4 @@ BiliKit Performance 是面向 Edge / Chromium 的 Bilibili userscript，主要�
 
 首页加载设置位于设置面板中，可分别关闭广告删除、封面预加载和原生自动加载，或调整预加载/自动加载的目标行数；卡片列数、行数和展示位由 B 站原生逻辑决定。
 
-脚本不绕过登录、会员、付费、DRM、地区限制或其他访问控制；未登录提示拦截只隐藏页面提示，不伪造登录态，也不提供免登录评论或 1080p。官方接口或媒体资源不可访问时，会保留失败提示，不伪造数据。下载功能只针对当前页面识别出的同 BV 分 P、合集条目或番剧正片，不处理推荐列表中与当前视频无关的项目。
+脚本不绕过登录、会员、付费、DRM、地区限制或其他访问控制；“免登录公开评论”只在用户打开开关且未检测到真实登录时处理公开评论请求，播放清晰度保持 B 站原生逻辑。未登录提示拦截只隐藏页面提示并拦截相关暂停，不伪造登录态。官方接口或媒体资源不可访问时，会保留失败提示，不伪造数据。下载功能只针对当前页面识别出的同 BV 分 P、合集条目或番剧正片，不处理推荐列表中与当前视频无关的项目。

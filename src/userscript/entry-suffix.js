@@ -876,6 +876,7 @@
     commentObfuscatedLinks,
     wakeLock,
     downloadWorkspace,
+    guestNetworkAccess,
     guestLoginGuard,
     favoritesFix,
     updateRedirect,

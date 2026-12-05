@@ -2,6 +2,13 @@
   "repository": "ct-yx/BiliKit-Performance",
   "releases": [
     {
+      "tagName": "v0.8.0",
+      "name": "BiliKit Performance 0.8.0",
+      "publishedAt": "2026-12-05T17:00:32Z",
+      "htmlUrl": "https://github.com/ct-yx/BiliKit-Performance/releases/tag/v0.8.0",
+      "body": "## 更新内容\n\n- 移除“免登录 1080p”功能及其播放请求改写、WBI 等待和清晰度诊断；播放清晰度完全交给 B 站原生逻辑。\n- 保留“免登录公开评论”开关，仅对未登录时的公开评论请求使用 `credentials: omit` 兼容处理，不伪造登录态或绕过访问限制。\n- 修复设置页面：设置自动保存，支持的模块即时生效；面板支持窄屏布局、键盘导航和更清晰的保存状态提示。\n- 保留未登录提示拦截、评论区拆分链接识别、首页原生信息流增强、收藏夹修复和下载工作台等功能。\n\n## 验证\n\n- `npm run build` 通过。\n- userscript 与 Remux Worker 语法、metadata 校验通过。\n- 免登录评论、未登录提示拦截、评论链接、首页加载/布局稳定、网络 Hook、更新跳转测试通过。\n- `git diff --check` 通过。\n\n## 安装\n\n- [下载 userscript](https://github.com/ct-yx/BiliKit-Performance/releases/download/v0.8.0/bilikit-performance.user.js)\n- [Raw 安装地址](https://raw.githubusercontent.com/ct-yx/BiliKit-Performance/main/bilikit-performance.user.js)\n"
+    },
+    {
       "tagName": "v0.7.5",
       "name": "BiliKit Performance 0.7.5",
       "publishedAt": "2026-11-28T04:27:58Z",

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BiliKit Performance (Edge/Chromium)
 // @namespace    https://github.com/ct-yx/BiliKit-Performance
-// @version      0.8.0
+// @version      0.8.1
 // @author       ct-yx
 // @description  B 站播放交互、统一视频列表下载工作台、收藏夹修复、MP4 音视频封装和桌面端首页信息流增强。
 // @license      MIT
@@ -3062,7 +3062,7 @@ var BiliKitDownloadProgressModule = (() => {
       }
     })();
   }
-  const VERSION = "0.8.0";
+  const VERSION = "0.8.1";
   try {
     window.__BILIKIT_VERSION__ = VERSION;
     window.__BILIKIT_CDN_ENGINE_VERSION__ = VERSION;
@@ -4979,6 +4979,9 @@ var BiliKitDownloadProgressModule = (() => {
   }
   function normalizeCommentLink(value) {
     let text = stripCommentLinkSeparators(value);
+    // B 站表情可能正好替代协议中的冒号，例如“https [表情] //example.com”。
+    // 表情 token 被移除后会留下 “https//example.com”，先恢复协议再交给 URL 解析器。
+    text = text.replace(/\bhttps(?=\/\/)/ig, "https:");
     text = text.replace(/^[([{（【「『《]+/u, "").replace(COMMENT_LINK_TRAILING_RE, "");
     try {
       const url = new URL(text);
@@ -5015,6 +5018,30 @@ var BiliKitDownloadProgressModule = (() => {
       index = end;
     }
     return cleaned;
+  }
+  function repairCommentLinkEmojiEntries(entries) {
+    const repaired = (entries || []).map((entry) => ({ ...entry }));
+    for (let index = 0; index < repaired.length; index += 1) {
+      if (repaired[index].character !== "\u0000") continue;
+      const before = repaired.slice(0, index).map((entry) => entry.character).join("");
+      const after = repaired.slice(index + 1).map((entry) => entry.character).join("");
+      // 表情可能替代 HTTPS 协议中的冒号：“https [表情] //example.com”。
+      if (/https$/iu.test(before) && /^\/\//u.test(after)) {
+        repaired[index].character = ":";
+        continue;
+      }
+      // 在主机名内部，表情通常替代域名点号；路径、查询参数中的表情仍只作为
+      // 拆分分隔符删除，避免凭空改变链接内容。
+      const host = before.match(/https:\/\/([^/?#\s]*)$/iu);
+      const previous = repaired[index - 1]?.character || "";
+      const next = repaired[index + 1]?.character || "";
+      if (host && /^[A-Za-z0-9]$/u.test(previous) && /^[A-Za-z0-9]$/u.test(next)) {
+        repaired[index].character = ".";
+        continue;
+      }
+      repaired[index].remove = true;
+    }
+    return repaired.filter((entry) => !entry.remove);
   }
   function dedupeCommentLinks(links) {
     const unique = [];
@@ -5068,6 +5095,7 @@ var BiliKitDownloadProgressModule = (() => {
     for (const entry of chars) {
       if (entry.character === "\u0000") {
         while (normalized.length && COMMENT_LINK_SPACE_RE.test(normalized.at(-1).character)) normalized.pop();
+        normalized.push({ character: "\u0000", token: entry.token });
         skipWhitespace = true;
         continue;
       }
@@ -5083,7 +5111,7 @@ var BiliKitDownloadProgressModule = (() => {
       skipWhitespace = false;
       normalized.push(entry);
     }
-    const cleaned = removeCommentLinkHiddenText(normalized);
+    const cleaned = repairCommentLinkEmojiEntries(removeCommentLinkHiddenText(normalized));
     const text = cleaned.map((entry) => entry.character).join("");
     const links = [];
     for (const match of text.matchAll(COMMENT_LINK_URL_RE)) {

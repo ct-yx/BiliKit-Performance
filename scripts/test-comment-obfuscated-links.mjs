@@ -66,6 +66,18 @@ const unicodeEmojiLink = restoreCommentLinks([
 if (unicodeEmojiLink.length !== 1 || !unicodeEmojiLink[0].url.startsWith("https://pan.baidu.com/s/1GvrgpeDgxTg5z8sQUz_7dg?pwd=4f1n")) {
   throw new Error(`Unicode Emoji 拆分链接还原错误：${JSON.stringify(unicodeEmojiLink)}`);
 }
+const emojiReplacedProtocol = restoreCommentLinks([
+  { kind: "text", text: "新版链接: https ", node: {} },
+  { kind: "emoji", text: "", node: {} },
+  { kind: "text", text: " //pan ", node: {} },
+  { kind: "emoji", text: "", node: {} },
+  { kind: "text", text: " baidu ", node: {} },
+  { kind: "emoji", text: "", node: {} },
+  { kind: "text", text: " com/s/1HvO_nLR0nsl8QRRHZmKqgg?pwd=7b2n", node: {} }
+]);
+if (emojiReplacedProtocol.length !== 1 || emojiReplacedProtocol[0].url !== "https://pan.baidu.com/s/1HvO_nLR0nsl8QRRHZmKqgg?pwd=7b2n") {
+  throw new Error(`表情替代协议冒号的链接还原错误：${JSON.stringify(emojiReplacedProtocol)}`);
+}
 const insertedChineseLink = restoreCommentLinks([
   { kind: "text", text: "Linker 下载页 ht删tps://bai删gave.cn/rele删ases", node: {} }
 ]);
@@ -129,6 +141,21 @@ const fixtureTokens = collectCommentLinkTokens(fixture);
 const fixtureLinks = restoreCommentLinks(fixtureTokens);
 if (fixtureLinks.length !== 1 || fixtureLinks[0].url !== "https://pan.baidu.com/s/1GvrgpeDgxTg5z8sQUz_7dg?pwd=4f1n") {
   throw new Error(`真实评论 DOM 形态还原错误：${JSON.stringify(fixtureLinks)}`);
+}
+const protocolEmojiFixture = new FakeElement("div", {}, [
+  new FakeElement("span", {}, [new FakeText("新版链接: https")]),
+  new FakeElement("img", { src: "//i0.hdslb.com/bfs/garb/item/emoji.png", alt: "[doge]" }),
+  new FakeElement("span", {}, [new FakeText(" //pan")]),
+  new FakeElement("img", { src: "//i0.hdslb.com/bfs/garb/item/emoji.png", alt: "[doge]" }),
+  new FakeElement("span", {}, [new FakeText(" baidu")]),
+  new FakeElement("img", { src: "//i0.hdslb.com/bfs/garb/item/emoji.png", alt: "[doge]" }),
+  new FakeElement("span", {}, [new FakeText(" com/s/1HvO_nLR0nsl8QRRHZmKqgg?pwd=7b2n")])
+]);
+const protocolEmojiTokens = collectCommentLinkTokens(protocolEmojiFixture);
+if (!protocolEmojiTokens.filter((token) => token.kind === "emoji").length) throw new Error("协议替代冒号的 B 站表情未被识别");
+const protocolEmojiLinks = restoreCommentLinks(protocolEmojiTokens);
+if (protocolEmojiLinks.length !== 1 || protocolEmojiLinks[0].url !== "https://pan.baidu.com/s/1HvO_nLR0nsl8QRRHZmKqgg?pwd=7b2n") {
+  throw new Error(`真实 DOM 中表情替代协议冒号还原错误：${JSON.stringify(protocolEmojiLinks)}`);
 }
 const anchorSplitFixture = new FakeElement("div", {}, [
   new FakeElement("span", {}, [new FakeText("入口：")]),

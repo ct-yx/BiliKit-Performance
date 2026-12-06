@@ -2,6 +2,13 @@
   "repository": "ct-yx/BiliKit-Performance",
   "releases": [
     {
+      "tagName": "v0.8.1",
+      "name": "BiliKit Performance 0.8.1",
+      "publishedAt": "2026-12-06T03:04:49Z",
+      "htmlUrl": "https://github.com/ct-yx/BiliKit-Performance/releases/tag/v0.8.1",
+      "body": "## 更新内容\n\n- 修复评论区使用 B 站表情拆分 HTTPS 链接时，表情替代协议冒号导致链接无法识别的问题。\n- 支持 `https [表情] //域名 [表情] baidu [表情] com/...` 这类写法，分别恢复协议冒号和域名点号。\n- 增加对应的 Unicode Emoji、B 站表情图片和真实评论 DOM 回归测试。\n\n## 验证\n\n- `npm run test:comment-obfuscated-links` 通过。\n- `npm run test:userscript-build` 通过。\n- `npm run test:guest-login-guard` 通过。\n- `npm run test:guest-network-access` 通过。\n- `npm run build`、userscript/Worker 语法检查、metadata 校验和 `git diff --check` 通过。\n\n## 安装\n\n- [下载 userscript](https://github.com/ct-yx/BiliKit-Performance/releases/download/v0.8.1/bilikit-performance.user.js)\n- [Raw 安装地址](https://raw.githubusercontent.com/ct-yx/BiliKit-Performance/main/bilikit-performance.user.js)\n"
+    },
+    {
       "tagName": "v0.8.0",
       "name": "BiliKit Performance 0.8.0",
       "publishedAt": "2026-12-05T17:00:32Z",

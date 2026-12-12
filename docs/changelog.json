@@ -2,6 +2,13 @@
   "repository": "ct-yx/BiliKit-Performance",
   "releases": [
     {
+      "tagName": "v0.8.2",
+      "name": "BiliKit Performance 0.8.2",
+      "publishedAt": "2026-12-12T07:24:35Z",
+      "htmlUrl": "https://github.com/ct-yx/BiliKit-Performance/releases/tag/v0.8.2",
+      "body": "## 更新内容\n\n- 新增裸域名链接识别，例如 `github.com/tom63001/TrueMultiThreadingStellaris`。\n- 裸域名使用浏览器的协议相对地址解析，不在脚本中手动固定 `https://`。\n- 保留 HTTPS 链接、Emoji/B 站表情拆分链接、多链接去重和独立跳转按钮。\n- 增加邮箱、HTTP 地址和 HTTP 页面协议解析的误判回归测试。\n\n## 验证\n\n- `npm run test:comment-obfuscated-links` 通过。\n- `npm run test:userscript-build` 通过。\n- `npm run test:guest-login-guard` 通过。\n- `npm run test:guest-network-access` 通过。\n- `npm run build`、userscript/Worker 语法检查、metadata 校验和 `git diff --check` 通过。\n\n## 安装\n\n- [下载 userscript](https://github.com/ct-yx/BiliKit-Performance/releases/download/v0.8.2/bilikit-performance.user.js)\n- [Raw 安装地址](https://raw.githubusercontent.com/ct-yx/BiliKit-Performance/main/bilikit-performance.user.js)\n"
+    },
+    {
       "tagName": "v0.8.1",
       "name": "BiliKit Performance 0.8.1",
       "publishedAt": "2026-12-06T03:04:49Z",

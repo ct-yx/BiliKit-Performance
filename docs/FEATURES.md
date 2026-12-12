@@ -1,6 +1,6 @@
 # BiliKit Performance 功能介绍
 
-当前版本：**0.8.1**
+当前版本：**0.8.2**
 
 BiliKit Performance 是面向 Edge / Chromium 的 Bilibili userscript，主要提供播放交互、播放器下载工作台、收藏夹失效视频修复和桌面端首页信息流增强。详细实现以当前发布脚本为准：[bilikit-performance.user.js](../bilikit-performance.user.js)。
 
@@ -23,7 +23,7 @@ BiliKit Performance 是面向 Edge / Chromium 的 Bilibili userscript，主要�
 - “稍后再看”“不感兴趣”和“更多”等原生操作继续交给 B 站处理。
 - “未登录提示拦截”模块可在首页首次进入时开启，也可在设置中修改；开启后覆盖首页、视频页等页面的登录弹窗、登录浮层和登录提示卡，并拦截这类提示触发的视频暂停。播放器宽屏、网页全屏和全屏模式由 B 站原生逻辑处理。
 - “免登录公开评论”模块参考 [beefreely](https://github.com/vruses/beefreely) 的 MIT 公开接口策略，开关默认关闭，只处理公开评论请求。它不修改播放清晰度，不伪造登录态、nav、Cookie 或播放器状态。
-- 评论链接识别模块会把 Unicode Emoji、B 站表情图片和表情资源路径视为拆分分隔符，识别合法 HTTPS 链接并提供新标签页按钮。
+- 评论链接识别模块支持 HTTPS 链接、裸域名和用 Unicode Emoji/B 站表情拆开的链接；裸域名由浏览器按当前页面协议解析，并提供新标签页按钮。
 
 ## 播放器下载工作台
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BiliKit Performance (Edge/Chromium)
 // @namespace    https://github.com/ct-yx/BiliKit-Performance
-// @version      0.8.1
+// @version      0.8.2
 // @author       ct-yx
 // @description  B 站播放交互、统一视频列表下载工作台、收藏夹修复、MP4 音视频封装和桌面端首页信息流增强。
 // @license      MIT
@@ -3062,7 +3062,7 @@ var BiliKitDownloadProgressModule = (() => {
       }
     })();
   }
-  const VERSION = "0.8.1";
+  const VERSION = "0.8.2";
   try {
     window.__BILIKIT_VERSION__ = VERSION;
     window.__BILIKIT_CDN_ENGINE_VERSION__ = VERSION;
@@ -4961,9 +4961,9 @@ var BiliKitDownloadProgressModule = (() => {
   };
   const COMMENT_LINK_MARK = "data-bk-comment-link";
   const COMMENT_LINK_URL_ATTR = "data-bk-comment-link-url";
-  // 评论正文可能紧跟中文说明或 B 站表情；限制为 URL 常用 ASCII 字符，
-  // 避免把“……/app_17j95zybz9n小哲”中的说明文字拼进链接。
-  const COMMENT_LINK_URL_RE = /https:\/\/[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+/ig;
+  // 评论正文可能紧跟中文说明或 B 站表情；同时支持完整 HTTPS 地址和裸域名，
+  // 例如 “github.com/tom63001/TrueMultiThreadingStellaris”。
+  const COMMENT_LINK_URL_RE = /(?:https:\/\/[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+|(?<![A-Za-z0-9@._:/-])(?:www\.)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}(?:[/:?#][A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]*)?)/ig;
   // 评论中常见的规避删链会把 Emoji 插在协议、域名或参数中间。
   // 这里只在识别候选链接时移除 Emoji，不改动用户看到的原评论内容。
   const COMMENT_LINK_EMOJI_RE = /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\uFE0F|\u200D|\u20E3)/gu;
@@ -4983,8 +4983,16 @@ var BiliKitDownloadProgressModule = (() => {
     // 表情 token 被移除后会留下 “https//example.com”，先恢复协议再交给 URL 解析器。
     text = text.replace(/\bhttps(?=\/\/)/ig, "https:");
     text = text.replace(/^[([{（【「『《]+/u, "").replace(COMMENT_LINK_TRAILING_RE, "");
+    if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//u.test(text) && !/^https:\/\//iu.test(text)) return "";
     try {
-      const url = new URL(text);
+      // 裸域名交给浏览器按当前页面的 baseURI 解析，不把协议手动写死。
+      // 例如 github.com/user/repo 会先作为 //github.com/user/repo 解析，
+      // 在 B 站 HTTPS 页面中自然得到 https://github.com/user/repo。
+      const baseURI = typeof document !== "undefined" && document.baseURI
+        ? document.baseURI
+        : "https://www.bilibili.com/";
+      const candidate = /^https:\/\//iu.test(text) ? text : `//${text}`;
+      const url = new URL(candidate, baseURI);
       // B 站自动识别域名时可能先把“example.”单独变成链接；末尾句点
       // 不是有效主机名，必须等后面的锚点文字拼接完成后再识别。
       if (url.protocol !== "https:" || !url.hostname || url.hostname.endsWith(".")) return "";
@@ -5272,7 +5280,12 @@ var BiliKitDownloadProgressModule = (() => {
       if (!element || element.nodeType !== 1 || commentLinkSkipElement(element)) return;
       stats.scannedElements += 1;
       const tokens = collectCommentLinkTokens(element);
-      const hasCandidate = tokens.some((token) => token.kind === "emoji" || /(?:https?:|h[\s\S]{0,8}t[\s\S]{0,8}t[\s\S]{0,8}p[\s\S]{0,8}s\s*:)/i.test(token.text || ""));
+      const hasCandidate = tokens.some((token) => {
+        COMMENT_LINK_URL_RE.lastIndex = 0;
+        const hasUrl = COMMENT_LINK_URL_RE.test(token.text || "");
+        COMMENT_LINK_URL_RE.lastIndex = 0;
+        return token.kind === "emoji" || hasUrl || /(?:https?:|h[\s\S]{0,8}t[\s\S]{0,8}t[\s\S]{0,8}p[\s\S]{0,8}s\s*:)/i.test(token.text || "");
+      });
       if (!hasCandidate) return;
       stats.candidateElements += 1;
       const links = restoreCommentLinks(tokens);

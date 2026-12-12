@@ -2,7 +2,7 @@
 
 面向 Bilibili 的 Edge / Chromium userscript，提供播放交互、下载工作台、收藏夹修复和桌面端首页增强能力。
 
-当前版本：**0.8.1**
+当前版本：**0.8.2**
 
 脚本文件：[bilikit-performance.user.js](bilikit-performance.user.js)
 
@@ -48,7 +48,7 @@ CDN 优选当前只处理播放资源：
 - “稍后再看”“不感兴趣”“更多”等按钮会放行给 B 站原生处理，不由卡片打开逻辑截断。
 - “未登录提示拦截”会在用户开启后隐藏 B 站反复出现的登录弹窗、登录浮层和登录提示卡，并拦截这类提示触发的视频暂停；播放器宽屏、网页全屏和全屏模式完全交给 B 站原生逻辑处理。
 - “免登录公开评论”可在设置中独立开启；实现参考 [beefreely](https://github.com/vruses/beefreely) 的 MIT 接口策略，只处理未登录时的公开评论请求，不修改播放清晰度，不伪造登录态、nav、Cookie 或播放器状态。
-- 评论区会识别用 Unicode Emoji 或 B 站表情拆开的 HTTPS 链接，并在旁边提供新标签页跳转按钮；该功能可通过“评论链接识别”模块关闭。
+- 评论区会识别 HTTPS 链接、裸域名（如 `github.com/user/project`）以及用 Unicode Emoji 或 B 站表情拆开的链接；裸域名由浏览器按当前页面协议解析，并在旁边提供新标签页跳转按钮。该功能可通过“评论链接识别”模块关闭。
 
 ### 下载工作台
 
@@ -85,7 +85,7 @@ CDN 优选当前只处理播放资源：
 | 防睡眠 | 开启 | 正式播放时申请屏幕唤醒锁 |
 | 未登录提示拦截 | 首次进入首页时询问 | 隐藏未登录时反复出现的登录弹窗、浮层和提示卡 |
 | 回程 | 开启 | 保存视频导航栈，并可带播放进度返回 |
-| 评论链接识别 | 开启 | 识别评论中用 Emoji/表情拆开的 HTTPS 链接并新开标签页 |
+| 评论链接识别 | 开启 | 识别 HTTPS 链接、裸域名和 Emoji/表情拆分链接并新开标签页 |
 | 首页加载 | 开启 | 删除广告、预加载封面，并协调 B 站原生首页追加 |
 
 此外还有三个独立设置页：
@@ -111,7 +111,7 @@ CDN 优选可以进一步设置：
 
 1. 安装 [Tampermonkey](https://www.tampermonkey.net/) 或其他兼容的 userscript 管理器。
 2. 从 [Raw 地址安装或更新](https://raw.githubusercontent.com/ct-yx/BiliKit-Performance/main/bilikit-performance.user.js)。
-3. 打开 Bilibili 页面，确认脚本管理器中的脚本名称为 `BiliKit Performance (Edge/Chromium)`，版本为 `0.8.1`。
+3. 打开 Bilibili 页面，确认脚本管理器中的脚本名称为 `BiliKit Performance (Edge/Chromium)`，版本为 `0.8.2`。
 
 本项目使用新的脚本名称和 namespace，是独立于旧版 BiliKit Core 的新脚本身份。旧版不会自动升级到本仓库；安装前请先停用旧版，避免两个脚本同时 hook 请求、重复修改页面或产生不稳定行为。
 

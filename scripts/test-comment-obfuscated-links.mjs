@@ -45,6 +45,7 @@ class FakeElement {
 const context = {
   URL,
   console,
+  document: { baseURI: "https://www.bilibili.com/" },
   Element: FakeElement,
   ShadowRoot: class {},
   COMMENT_LINK_MARK: "data-bk-comment-link",
@@ -66,6 +67,32 @@ const unicodeEmojiLink = restoreCommentLinks([
 if (unicodeEmojiLink.length !== 1 || !unicodeEmojiLink[0].url.startsWith("https://pan.baidu.com/s/1GvrgpeDgxTg5z8sQUz_7dg?pwd=4f1n")) {
   throw new Error(`Unicode Emoji 拆分链接还原错误：${JSON.stringify(unicodeEmojiLink)}`);
 }
+const bareGithubLink = restoreCommentLinks([
+  { kind: "text", text: "项目地址：github.com/tom63001/TrueMultiThreadingStellaris", node: {} }
+]);
+if (bareGithubLink.length !== 1 || bareGithubLink[0].url !== "https://github.com/tom63001/TrueMultiThreadingStellaris") {
+  throw new Error(`裸域名链接识别错误：${JSON.stringify(bareGithubLink)}`);
+}
+const bareDomainLink = restoreCommentLinks([
+  { kind: "text", text: "下载地址 www.example.com/file?id=1。", node: {} }
+]);
+if (bareDomainLink.length !== 1 || bareDomainLink[0].url !== "https://www.example.com/file?id=1") {
+  throw new Error(`带 www 的裸域名链接识别错误：${JSON.stringify(bareDomainLink)}`);
+}
+context.document.baseURI = "http://www.bilibili.test/";
+const bareHttpPageLink = restoreCommentLinks([
+  { kind: "text", text: "github.com/tom63001/TrueMultiThreadingStellaris", node: {} }
+]);
+if (bareHttpPageLink.length) throw new Error(`HTTP 页面上的裸域名不应被升级为 HTTPS：${JSON.stringify(bareHttpPageLink)}`);
+context.document.baseURI = "https://www.bilibili.com/";
+const emailText = restoreCommentLinks([
+  { kind: "text", text: "联系 me@example.com 获取帮助", node: {} }
+]);
+if (emailText.length) throw new Error(`邮箱地址不应被识别为链接：${JSON.stringify(emailText)}`);
+const httpText = restoreCommentLinks([
+  { kind: "text", text: "旧地址：http://example.com/file", node: {} }
+]);
+if (httpText.length) throw new Error(`HTTP 地址不应被转换为 HTTPS 链接：${JSON.stringify(httpText)}`);
 const emojiReplacedProtocol = restoreCommentLinks([
   { kind: "text", text: "新版链接: https ", node: {} },
   { kind: "emoji", text: "", node: {} },
